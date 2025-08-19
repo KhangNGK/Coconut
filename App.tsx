@@ -6,7 +6,7 @@ import { MapSection } from './components/sections/MapSection';
 import { CharacterSection } from './components/sections/CharacterSection';
 import { FactionSection } from './components/sections/FactionSection';
 import { RealmSection } from './components/sections/RealmSection';
-import { analyzeMapInfo, analyzeCharacterInfo, analyzeFactionInfo, analyzeRealms } from './services/geminiService';
+import { analyzeMapInfo, analyzeCharacterInfo, analyzeFactionInfo, analyzeRealms, initializeAi, isAiInitialized } from './services/geminiService';
 
 
 type View = 'dashboard' | 'map' | 'characters' | 'factions' | 'realms';
@@ -22,9 +22,15 @@ const App: React.FC = () => {
   
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [apiKey, setApiKey] = useState<string>('');
 
   useEffect(() => {
     try {
+      const savedKey = localStorage.getItem('gemini-api-key');
+      if (savedKey) {
+        handleApiKeySave(savedKey);
+      }
+
       const savedHistory = localStorage.getItem('novel-world-builder-history');
       if (savedHistory) {
         const parsedHistory: AnalysisSession[] = JSON.parse(savedHistory);
@@ -36,7 +42,7 @@ const App: React.FC = () => {
         }
       }
     } catch (error) {
-      console.error("Failed to load history from localStorage:", error);
+      console.error("Failed to load from localStorage:", error);
     }
   }, []);
 
@@ -48,7 +54,24 @@ const App: React.FC = () => {
     }
   }, [analysisHistory]);
 
+  const handleApiKeySave = useCallback((newKey: string) => {
+    try {
+      initializeAi(newKey);
+      setApiKey(newKey);
+      localStorage.setItem('gemini-api-key', newKey);
+      setAnalysisError(null); 
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'API Key không hợp lệ.';
+      setAnalysisError(errorMessage);
+      console.error(error);
+    }
+  }, []);
+
   const handleAnalyzeAll = useCallback(async (text: string) => {
+    if (!isAiInitialized()) {
+        setAnalysisError("API Key chưa được thiết lập. Vui lòng vào phần Cài đặt để thêm key.");
+        return;
+    }
     if (!text.trim()) return;
     setIsAnalyzing(true);
     setAnalysisError(null);
@@ -119,6 +142,7 @@ const App: React.FC = () => {
                   isLoading={isAnalyzing} 
                   error={analysisError} 
                   results={resultsSummary} 
+                  isApiKeySet={isAiInitialized()}
                 />;
       case 'map':
         return <MapSection data={activeSession?.mapData || []} />;
@@ -136,9 +160,10 @@ const App: React.FC = () => {
                   isLoading={isAnalyzing} 
                   error={analysisError} 
                   results={resultsSummary} 
+                  isApiKeySet={isAiInitialized()}
                 />;
     }
-  }, [activeView, isAnalyzing, analysisError, activeSession, inputText, handleAnalyzeAll]);
+  }, [activeView, isAnalyzing, analysisError, activeSession, inputText, handleAnalyzeAll, apiKey]);
 
   return (
     <div className="flex h-screen bg-gray-900 font-sans">
@@ -149,6 +174,7 @@ const App: React.FC = () => {
         activeSessionId={activeSessionId}
         onSelectSession={handleSelectSession}
         onDeleteSession={handleDeleteSession}
+        onApiKeySave={handleApiKeySave}
       />
       <main className="flex-1 p-6 md:p-8 lg:p-10 overflow-y-auto">
         {renderContent()}

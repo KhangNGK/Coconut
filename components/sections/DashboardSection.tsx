@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Spinner } from '../ui/Spinner';
 import { Card } from '../ui/Card';
@@ -15,9 +14,10 @@ interface DashboardSectionProps {
     factions: number;
     realms: number;
   };
+  isApiKeySet: boolean;
 }
 
-export const DashboardSection: React.FC<DashboardSectionProps> = ({ inputText, setInputText, onAnalyze, isLoading, error, results }) => {
+export const DashboardSection: React.FC<DashboardSectionProps> = ({ inputText, setInputText, onAnalyze, isLoading, error, results, isApiKeySet }) => {
   const handleAnalyzeClick = () => {
     onAnalyze(inputText);
   };
@@ -42,14 +42,19 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ inputText, s
           className="w-full flex-grow p-4 bg-gray-950/70 border border-gray-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none transition text-gray-200 resize-none"
           aria-label="Vùng nhập văn bản để phân tích"
         />
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col sm:flex-row items-center gap-4">
           <button
             onClick={handleAnalyzeClick}
-            disabled={isLoading || !inputText.trim()}
-            className="px-6 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-colors w-full md:w-auto"
+            disabled={isLoading || !inputText.trim() || !isApiKeySet}
+            className="px-6 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-colors w-full sm:w-auto flex-shrink-0"
           >
             {isLoading ? <Spinner /> : 'Phân Tích (Analyze)'}
           </button>
+           {!isApiKeySet && (
+            <div className="text-yellow-400 bg-yellow-900/40 p-2 rounded-lg text-sm text-center sm:text-left">
+              Vui lòng thiết lập Gemini API Key trong phần <span className="font-bold">Cài đặt</span> (biểu tượng bánh răng ⚙️) ở thanh bên.
+            </div>
+          )}
         </div>
       </div>
 
@@ -62,7 +67,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ inputText, s
             <div className="relative group ml-3">
                 <button 
                     onClick={handleAnalyzeClick}
-                    disabled={isLoading || !inputText.trim()}
+                    disabled={isLoading || !inputText.trim() || !isApiKeySet}
                     className="p-1 rounded-full text-gray-400 hover:bg-gray-700/50 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     aria-label="Phân tích lại"
                 >
